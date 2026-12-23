@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Critical iPhone / iOS Safari Viewport & PWA Meta Tags -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="شام چی بخوریم؟" />
+  <meta name="theme-color" content="#0c0718" />
+
+  <title>شام چی بخوریم؟</title>
+
+  <!-- Persian Font: Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-deep: #0c0718;
+      --bg-mid: #1c1033;
+      --neon-purple: #a855f7;
+      --neon-pink: #ec4899;
+      --neon-magenta: #e879f9;
+      --neon-gold: #fbbf24;
+      --neon-cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #231144 0%, #140a29 48%, #0c0718 100%);
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Interactive Touch Arena */
+    #arena-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      z-index: 1;
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-panel {
+      background: rgba(24, 14, 46, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(232, 121, 249, 0.22);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-pill {
+      background: rgba(28, 16, 51, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Safe Area Padding for iPhone Notch & Home Indicator */
+    .safe-top {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    /* Neon Text Glow */
+    .glow-text-gold {
+      text-shadow: 0 0 22px rgba(251, 191, 36, 0.65), 0 0 48px rgba(236, 72, 153, 0.4);
+    }
+    .glow-text-pink {
+      text-shadow: 0 0 18px rgba(236, 72, 153, 0.6), 0 0 36px rgba(168, 85, 247, 0.45);
+    }
+
+    /* Animations */
+    @keyframes floatPulse {
+      0%, 100% { transform: translateY(0px) scale(1); opacity: 0.92; }
+      50% { transform: translateY(-5px) scale(1.02); opacity: 1; }
+    }
+    .animate-float {
+      animation: floatPulse 2.8s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shakeX 0.42s ease-in-out;
+    }
+
+    /* Slide-up Drawer */
+    #settings-drawer {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(100%);
+    }
+    #settings-drawer.open {
+      transform: translateY(0);
+    }
+
+    /* Custom Scrollbar inside Drawer */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 99px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(168, 85, 247, 0.45);
+      border-radius: 99px;
+    }
+
+    /* Allow text selection inside inputs */
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Screen Multi-Touch Canvas -->
+  <canvas id="arena-canvas"></canvas>
+
+  <!-- Top HUD Bar (pointer-events-none on wrapper so touches pass through to canvas; auto on buttons) -->
+      <!-- Right Controls: Music Play/Pause + Sound quick toggle + Settings -->
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button
+          id="btn-music-toggle"
+          type="button"
+          aria-label="پخش یا توقف موزیک پس‌زمینه"
+          class="glass-pill w-11 h-11 rounded-2xl flex items-center justify-center text-amber-300 active:scale-90 transition-transform relative"
+        >
+          <svg id="icon-music-play" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+          <svg id="icon-music-pause" class="w-5 h-5 hidden text-pink-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 4H6v16h4V4zM18 4h-4v16h4V4z"/>
+          </svg>
+        </button>
+
+        <button
+          id="btn-sound-quick"
+          type="button"
+          aria-label="تغییر وضعیت صدا"
+          class="glass-pill w-11 h-11 rounded-2xl flex items-center justify-center text-fuchsia-200 active:scale-90 transition-transform"
+        >
+          <!-- Speaker Icon (updated via JS) -->
+          <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="w-5 h-5 hidden text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+
+        <button
+          id="btn-open-settings"
+          type="button"
+          aria-label="تنظیمات"
+          class="glass-pill px-3.5 h-11 rounded-2xl flex items-center gap-1.5 text-sm font-bold text-white active:scale-95 transition-transform"
+        >
+          <svg class="w-5 h-5 text-fuchsia-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="hidden sm:inline">تنظیمات</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Test Mode Indicator Pill (shown only when Desktop Mode is active) -->
+    <div id="desktop-mode-banner" class="hidden max-w-lg mx-auto mt-2.5 flex justify-center pointer-events-auto">
+      <div class="glass-pill rounded-full px-3.5 py-1 text-xs font-semibold text-amber-300 flex items-center gap-2 border-amber-400/40">
+        <span>🖥️ حالت تست دسکتاپ فعال است (برای گذاشتن/برداشتن انگشت کلیک کنید)</span>
+        <button id="btn-clear-sim" type="button" class="underline text-pink-300 hover:text-white">پاک کردن</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Center Stage HUD (Idle Prompt, Early-Lift Toast, and Countdown Roulette) -->
+  <main class="fixed inset-0 z-10 pointer-events-none flex flex-col items-center justify-center px-6 text-center">
+    <!-- Idle Instruction -->
+    <div id="idle-prompt" class="animate-float max-w-xs sm:max-w-sm transition-opacity duration-300">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl glass-pill mb-4 border-fuchsia-400/40">
+        <span class="text-3xl">👆</span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black text-white glow-text-pink mb-2">
+        انگشت‌هاتون رو بذارید!
+      </h2>
+      <p id="idle-subtext" class="text-sm sm:text-base text-purple-200/85 leading-relaxed">
+        هر ۴ نفر هم‌زمان انگشتتون رو روی صفحه نگه دارید تا شام امشب انتخاب بشه
+      </p>
+    </div>
+
+    <!-- Early-Lift Warning Toast -->
+    <div id="warning-toast" class="hidden glass-panel rounded-2xl px-5 py-3.5 border-pink-500/60 max-w-xs sm:max-w-sm">
+      <p class="text-sm sm:text-base font-bold text-pink-300">
+        یکی انگشتش رو برداشت! 😅
+      </p>
+      <p class="text-xs sm:text-sm text-purple-200 mt-0.5">
+        دوباره همه با هم انگشت بذارید و نگه دارید
+      </p>
+    </div>
+
+    <!-- Countdown Roulette Display -->
+    <div id="roulette-hud" class="hidden flex flex-col items-center">
+      <span class="text-xs sm:text-sm font-bold tracking-wide text-sky-300 uppercase mb-2">
+        در حال انتخاب شام...
+      </span>
+      <div
+        id="roulette-food-name"
+        class="text-4xl sm:text-5xl font-black text-amber-300 glow-text-gold min-h-[3.5rem] flex items-center justify-center transition-transform duration-75"
+      >
+        کریسپی
+      </div>
+      <!-- Progress Bar -->
+      <div class="w-48 sm:w-56 h-2 rounded-full bg-white/10 overflow-hidden mt-4 border border-white/10">
+        <div
+          id="roulette-progress"
+          class="h-full w-0 rounded-full bg-gradient-to-l from-amber-400 via-pink-500 to-purple-500"
+        ></div>
+      </div>
+  <!-- Bottom Subtle Hint & Footer Credit -->
+  <footer class="fixed bottom-0 inset-x-0 z-20 pointer-events-none safe-bottom px-4 flex flex-col items-center gap-1.5">
+    <div id="bottom-food-preview" class="glass-pill rounded-full px-4 py-1.5 text-xs text-purple-200/80 max-w-full truncate">
+      غذاها: کریسپی • بلوکی • بیروتی • گولبرگ
+    </div>
+    <p class="text-[11px] sm:text-xs font-medium text-purple-200/65 text-center leading-tight">
+      تولید شده توسط کیری ترین موسسه جهان صادقی مقدم
+    </p>
+  </footer>
+
+  <!-- Result Overlay Modal -->
+  <div id="result-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-5 bg-[#0c0718]/75 backdrop-blur-md">
+    <div class="glass-panel animate-pop w-full max-w-sm rounded-3xl p-7 text-center border-amber-400/40 relative overflow-hidden">
+      <!-- Ambient Top Glow -->
+      <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-32 bg-pink-500/30 blur-3xl pointer-events-none"></div>
+
+      <div class="text-4xl mb-2">🎉✨</div>
+      <p class="text-sm sm:text-base font-semibold text-fuchsia-200 mb-2">
+        امشب شام میریم:
+      </p>
+      <div
+        id="winner-name"
+        class="text-4xl sm:text-5xl font-black text-amber-300 glow-text-gold py-3 leading-tight break-words"
+      >
+        کریسپی
+      </div>
+      <p class="text-xs text-purple-200/75 mt-1 mb-7">
+        نوش جان! دیگه بحثی نیست 😋
+      </p>
+
+      <button
+        id="btn-play-again"
+        type="button"
+        class="w-full py-3.5 px-6 rounded-2xl font-extrabold text-base text-white bg-gradient-to-l from-pink-500 via-fuchsia-500 to-purple-600 shadow-lg shadow-pink-500/30 active:scale-95 transition-transform"
+      >
+        دوباره بازی کنیم 🔄
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings Backdrop -->
+  <div id="settings-backdrop" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-sm transition-opacity"></div>
+
+  <!-- Settings Slide-up Drawer -->
+  <section
+    id="settings-drawer"
+    aria-label="تنظیمات بازی"
+    class="fixed inset-x-0 bottom-0 z-50 max-h-[88vh] flex flex-col glass-panel rounded-t-3xl border-t border-fuchsia-400/35 safe-bottom max-w-lg mx-auto"
+  >
+    <!-- Drawer Handle & Header -->
+    <div class="pt-3 pb-3 px-5 border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">⚙️</span>
+        <h2 class="text-lg font-black text-white">تنظیمات بازی</h2>
+      </div>
+      <button
+        id="btn-close-settings"
+        type="button"
+        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-purple-200 active:scale-90 transition-transform"
+        aria-label="بستن تنظیمات"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Scrollable Settings Content -->
+    <div class="overflow-y-auto custom-scroll p-5 space-y-6">
+      <!-- 1. Number of Players / Fingers -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <label class="text-sm font-bold text-purple-100">تعداد نفرات (انگشت‌ها)</label>
+          <span class="text-xs text-sky-300">حداکثر ۵ لمس هم‌زمان در آیفون</span>
+        </div>
+        <div id="player-count-selector" class="grid grid-cols-4 gap-2.5">
+          <!-- Buttons generated/handled in JS for 2, 3, 4, 5 -->
+          <button type="button" data-count="2" class="player-btn py-3 rounded-2xl font-black text-base border transition-all active:scale-95">۲ نفر</button>
+          <button type="button" data-count="3" class="player-btn py-3 rounded-2xl font-black text-base border transition-all active:scale-95">۳ نفر</button>
+      <!-- 3. Background Music Manager (IndexedDB Persistent) -->
+      <div class="space-y-3 pt-2 border-t border-white/10">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-bold text-purple-100">موزیک پس‌زمینه</label>
+          <span id="music-filename" class="text-xs text-amber-300/90 max-w-[180px] truncate">موزیکی انتخاب نشده</span>
+        </div>
+
+        <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-3">
+          <div class="flex items-center gap-2">
+            <label
+              for="music-file-input"
+              class="flex-1 text-center cursor-pointer py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-l from-pink-500 to-purple-600 shadow-md shadow-pink-500/20 active:scale-95 transition-transform"
+            >
+              انتخاب فایل موزیک پس‌زمینه 🎵
+            </label>
+            <input id="music-file-input" type="file" accept="audio/*" class="hidden" />
+
+            <button
+              id="btn-delete-music"
+              type="button"
+              class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-pink-300 bg-pink-500/15 hover:bg-pink-500/25 active:scale-95 transition-all shrink-0"
+            >
+              حذف موزیک
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-purple-200/80 shrink-0">ولوم موزیک:</span>
+            <input
+              id="music-volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value="0.6"
+              class="flex-1 accent-pink-500 cursor-pointer"
+            />
+            <span id="music-volume-label" class="text-xs font-bold text-sky-300 w-9 text-left">۶۰٪</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Toggles: Sound & Desktop Test Mode -->
+      <div class="space-y-3 pt-2 border-t border-white/10">
+        <!-- Sound Toggle -->
+        <div class="flex items-center justify-between bg-white/5 rounded-2xl px-4 py-3 border border-white/10">
+          <div>
+            <div class="text-sm font-bold text-white">صدای بازی و افکت‌ها</div>
+            <div class="text-xs text-purple-200/70">تیک شمارش معکوس و موزیک انتخاب</div>
+          </div>
+          <button
+            id="toggle-sound"
+            type="button"
+            role="switch"
+            aria-checked="true"
+            class="w-12 h-7 rounded-full p-1 transition-colors relative"
+          >
+            <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+          </button>
+        </div>
+
+        <!-- Desktop Test Mode Toggle -->
+        <div class="flex items-center justify-between bg-white/5 rounded-2xl px-4 py-3 border border-white/10">
+          <div>
+            <div class="text-sm font-bold text-white">حالت تست دسکتاپ</div>
+            <div class="text-xs text-purple-200/70">کلیک با موس برای شبیه‌سازی چند انگشت</div>
+          </div>
+          <button
+            id="toggle-desktop"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            class="w-12 h-7 rounded-full p-1 transition-colors relative"
+          >
+            <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. CONSTANTS & PERSISTENT STATE
+      ========================================================= */
+      const STORAGE_KEY = 'sham_chi_bekhorim_v1';
+      const DEFAULT_FOODS = ['کریسپی', 'بلوکی', 'بیروتی', 'گولبرگ'];
+      const COUNTDOWN_MS = 2500;
+
+      // Neon palette (No green!)
+      const FINGER_COLORS = [
+        { hex: '#ec4899', rgb: '236, 72, 153' },  // Hot Pink
+        { hex: '#38bdf8', rgb: '56, 189, 248' },  // Sky Cyan
+        { hex: '#fbbf24', rgb: '251, 191, 36' },  // Amber Gold
+        { hex: '#a855f7', rgb: '168, 85, 247' },  // Neon Purple
+        { hex: '#fb7185', rgb: '251, 113, 133' }, // Coral
+        { hex: '#e879f9', rgb: '232, 121, 249' }  // Magenta
+      ];
+
+      const state = {
+        playerCount: 4,
+        foods: [...DEFAULT_FOODS],
+        soundEnabled: true,
+        desktopMode: false,
+        musicVolume: 0.6,
+
+        // Runtime game state
+        phase: 'idle', // 'idle' | 'counting' | 'result'
+        touches: new Map(), // id -> { x, y, color, createdAt, ripples: [], isSim?: boolean }
+        simCounter: 0,
+        countdownStart: 0,
+        lastTickStep: -1,
+        lastShuffleTime: 0,
+        currentShuffleIndex: 0,
+        warningTimeout: null,
+        settingsOpen: false,
+
+        // Visual particles & ambient stars
+        particles: [],
+        stars: []
+      };
+
+      // Convert Western digits to Persian digits
+      function toPersianDigits(num) {
+        const map = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+        return String(num).replace(/\d/g, (d) => map[Number(d)]);
+      }
+
+      // Load saved settings from localStorage
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.playerCount === 'number' && parsed.playerCount >= 2 && parsed.playerCount <= 5) {
+            state.playerCount = parsed.playerCount;
+          }
+          if (Array.isArray(parsed.foods) && parsed.foods.length >= 2) {
+            state.foods = parsed.foods.map(String).filter((s) => s.trim().length > 0);
+            if (state.foods.length < 2) state.foods = [...DEFAULT_FOODS];
+          }
+          if (typeof parsed.soundEnabled === 'boolean') {
+            state.soundEnabled = parsed.soundEnabled;
+          }
+          if (typeof parsed.desktopMode === 'boolean') {
+            state.desktopMode = parsed.desktopMode;
+          }
+          if (typeof parsed.musicVolume === 'number' && parsed.musicVolume >= 0 && parsed.musicVolume <= 1) {
+            state.musicVolume = parsed.musicVolume;
+          }
+        } catch (err) {
+          console.warn('Could not load settings:', err);
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              playerCount: state.playerCount,
+              foods: state.foods,
+              soundEnabled: state.soundEnabled,
+              desktopMode: state.desktopMode,
+              musicVolume: state.musicVolume
+            })
+          );
+        } catch (err) {
+          console.warn('Could not save settings:', err);
+        }
+      }
+
+      /* =========================================================
+         1.5. INDEXEDDB PERSISTENT BACKGROUND MUSIC SYSTEM
+      ========================================================= */
+      const MUSIC_DB_NAME = 'ShamChiBekhorimMusicDB';
+      const MUSIC_STORE_NAME = 'tracks';
+      const MUSIC_RECORD_KEY = 'bg_music';
+
+      const bgAudio = new Audio();
+      bgAudio.loop = true;
+      bgAudio.preload = 'auto';
+
+      let currentMusicUrl = null;
+      let hasSavedMusic = false;
+      let musicManuallyPaused = false;
+
+      function openMusicDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB not supported'));
+            return;
+          }
+          const req = indexedDB.open(MUSIC_DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(MUSIC_STORE_NAME)) {
+              db.createObjectStore(MUSIC_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveMusicToDB(blob, name) {
+        try {
+          const db = await openMusicDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(MUSIC_STORE_NAME, 'readwrite');
+            tx.objectStore(MUSIC_STORE_NAME).put({ blob, name }, MUSIC_RECORD_KEY);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('Failed to save music in IndexedDB:', err);
+        }
+      }
+
+      async function loadMusicFromDB() {
+        try {
+          const db = await openMusicDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(MUSIC_STORE_NAME, 'readonly');
+            const req = tx.objectStore(MUSIC_STORE_NAME).get(MUSIC_RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          console.warn('Failed to load music from IndexedDB:', err);
+          return null;
+        }
+      }
+
+      async function deleteMusicFromDB() {
+        try {
+          const db = await openMusicDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(MUSIC_STORE_NAME, 'readwrite');
+            tx.objectStore(MUSIC_STORE_NAME).delete(MUSIC_RECORD_KEY);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('Failed to delete music from IndexedDB:', err);
+        }
+      }
+
+      function setMusicTrackFromBlob(blob, name) {
+        if (currentMusicUrl) {
+          URL.revokeObjectURL(currentMusicUrl);
+        }
+        currentMusicUrl = URL.createObjectURL(blob);
+        bgAudio.src = currentMusicUrl;
+        bgAudio.volume = state.musicVolume;
+        hasSavedMusic = true;
+        musicFilenameEl.textContent = name || 'موزیک انتخاب‌شده';
+        updateMusicToggleUI();
+      }
+
+      function tryAutoStartMusic() {
+        if (!hasSavedMusic || musicManuallyPaused || !bgAudio.paused) return;
+        bgAudio.volume = state.musicVolume;
+        bgAudio.play().then(() => {
+          updateMusicToggleUI();
+        }).catch(() => {
+          // Wait for next user gesture on iOS Safari
+        });
+      }
+
+      function updateMusicToggleUI() {
+        const isPlaying = !bgAudio.paused && bgAudio.currentTime >= 0 && !!bgAudio.src;
+        if (isPlaying) {
+          iconMusicPlay.classList.add('hidden');
+          iconMusicPause.classList.remove('hidden');
+        } else {
+          iconMusicPlay.classList.remove('hidden');
+          iconMusicPause.classList.add('hidden');
+        }
+      }
+
+      function updateMusicVolumeUI() {
+        musicVolumeInput.value = String(state.musicVolume);
+        musicVolumeLabel.textContent = toPersianDigits(Math.round(state.musicVolume * 100)) + '٪';
+        bgAudio.volume = state.musicVolume;
+      }
+
+      /* =========================================================
+         2. WEB AUDIO API SYNTHESIZER (iOS Safari Friendly)
+      ========================================================= */
+      let audioCtx = null;
+
+      function unlockAudio() {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {
+          // Ignore audio init errors
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.12, delay = 0) {
+        if (!state.soundEnabled || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      function playTouchSound(fingerCount) {
+        // Pentatonic scale ascending with each finger
+        const notes = [329.63, 392.0, 440.0, 523.25, 659.25];
+        const freq = notes[Math.min(fingerCount - 1, notes.length - 1)] || 440;
+        playTone(freq, 0.16, 'triangle', 0.14);
+      }
+
+      function playTickSound(progress) {
+        // Rising suspense tick
+        const freq = 420 + progress * 480;
+        playTone(freq, 0.07, 'sine', 0.1);
+      }
+
+      function playCancelSound() {
+        playTone(300, 0.14, 'sawtooth', 0.08, 0);
+        playTone(210, 0.22, 'sawtooth', 0.08, 0.1);
+      }
+
+      function playVictorySound() {
+        // Celebratory warm arpeggio
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((freq, idx) => {
+          playTone(freq, 0.45, 'triangle', 0.14, idx * 0.075);
+        });
+      }
+
+      /* =========================================================
+         3. DOM REFERENCES
+      ========================================================= */
+      const canvas = document.getElementById('arena-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const fingerCounterEl = document.getElementById('finger-counter');
+      const idlePromptEl = document.getElementById('idle-prompt');
+      const idleSubtextEl = document.getElementById('idle-subtext');
+      const warningToastEl = document.getElementById('warning-toast');
+      const rouletteHudEl = document.getElementById('roulette-hud');
+      const rouletteFoodEl = document.getElementById('roulette-food-name');
+      const rouletteProgressEl = document.getElementById('roulette-progress');
+      const bottomFoodPreviewEl = document.getElementById('bottom-food-preview');
+      const desktopBannerEl = document.getElementById('desktop-mode-banner');
+
+      const resultOverlayEl = document.getElementById('result-overlay');
+      const winnerNameEl = document.getElementById('winner-name');
+      const btnPlayAgain = document.getElementById('btn-play-again');
+
+      const btnSoundQuick = document.getElementById('btn-sound-quick');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      const btnMusicToggle = document.getElementById('btn-music-toggle');
+      const iconMusicPlay = document.getElementById('icon-music-play');
+      const iconMusicPause = document.getElementById('icon-music-pause');
+      const musicFileInput = document.getElementById('music-file-input');
+      const musicFilenameEl = document.getElementById('music-filename');
+      const btnDeleteMusic = document.getElementById('btn-delete-music');
+      const musicVolumeInput = document.getElementById('music-volume');
+      const musicVolumeLabel = document.getElementById('music-volume-label');
+
+      const btnOpenSettings = document.getElementById('btn-open-settings');
+      const btnCloseSettings = document.getElementById('btn-close-settings');
+      const settingsBackdrop = document.getElementById('settings-backdrop');
+      const settingsDrawer = document.getElementById('settings-drawer');
+
+      const playerBtns = document.querySelectorAll('.player-btn');
+      const addFoodForm = document.getElementById('add-food-form');
+      const newFoodInput = document.getElementById('new-food-input');
+      const foodErrorMsg = document.getElementById('food-error-msg');
+      const foodListContainer = document.getElementById('food-list-container');
+      const btnResetFoods = document.getElementById('btn-reset-foods');
+      const toggleSoundBtn = document.getElementById('toggle-sound');
+      const toggleDesktopBtn = document.getElementById('toggle-desktop');
+      const btnClearSim = document.getElementById('btn-clear-sim');
+
+      /* =========================================================
+         4. CANVAS SETUP & RESPONSIVE RESIZING
+      ========================================================= */
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+
+      function initStars() {
+        state.stars = [];
+        const count = 36;
+        for (let i = 0; i < count; i++) {
+          state.stars.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            r: Math.random() * 1.8 + 0.5,
+            alpha: Math.random() * 0.45 + 0.1,
+            speed: Math.random() * 0.25 + 0.08,
+            color: FINGER_COLORS[i % FINGER_COLORS.length].rgb
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        canvas.style.width = viewW + 'px';
+        canvas.style.height = viewH + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (state.stars.length === 0) initStars();
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      /* =========================================================
+         5. UI SYNC FUNCTIONS
+      ========================================================= */
+      function updateCounterUI() {
+        const current = state.touches.size;
+        fingerCounterEl.textContent = `${toPersianDigits(current)} از ${toPersianDigits(state.playerCount)} انگشت روی صفحه`;
+        idleSubtextEl.textContent = `هر ${toPersianDigits(state.playerCount)} نفر هم‌زمان انگشتتون رو روی صفحه نگه دارید تا شام امشب انتخاب بشه`;
+      }
+
+      function updateFoodPreviewUI() {
+        bottomFoodPreviewEl.textContent = 'غذاها: ' + state.foods.join(' • ');
+      }
+
+      function updateSoundUI() {
+        if (state.soundEnabled) {
+          iconSoundOn.classList.remove('hidden');
+          iconSoundOff.classList.add('hidden');
+          toggleSoundBtn.classList.add('bg-fuchsia-500');
+          toggleSoundBtn.classList.remove('bg-white/15');
+          toggleSoundBtn.setAttribute('aria-checked', 'true');
+          toggleSoundBtn.firstElementChild.style.transform = 'translateX(-20px)';
+        } else {
+          iconSoundOn.classList.add('hidden');
+          iconSoundOff.classList.remove('hidden');
+          toggleSoundBtn.classList.remove('bg-fuchsia-500');
+          toggleSoundBtn.classList.add('bg-white/15');
+          toggleSoundBtn.setAttribute('aria-checked', 'false');
+          toggleSoundBtn.firstElementChild.style.transform = 'translateX(0px)';
+        }
+      }
+
+      function updateDesktopUI() {
+        if (state.desktopMode) {
+          desktopBannerEl.classList.remove('hidden');
+          toggleDesktopBtn.classList.add('bg-amber-400');
+          toggleDesktopBtn.classList.remove('bg-white/15');
+          toggleDesktopBtn.setAttribute('aria-checked', 'true');
+          toggleDesktopBtn.firstElementChild.style.transform = 'translateX(-20px)';
+        } else {
+          desktopBannerEl.classList.add('hidden');
+          toggleDesktopBtn.classList.remove('bg-amber-400');
+          toggleDesktopBtn.classList.add('bg-white/15');
+          toggleDesktopBtn.setAttribute('aria-checked', 'false');
+          toggleDesktopBtn.firstElementChild.style.transform = 'translateX(0px)';
+        }
+      }
+
+      function updatePlayerButtonsUI() {
+        playerBtns.forEach((btn) => {
+          const val = Number(btn.dataset.count);
+          if (val === state.playerCount) {
+            btn.className =
+              'player-btn py-3 rounded-2xl font-black text-base border transition-all active:scale-95 bg-gradient-to-l from-pink-500 to-purple-600 border-pink-300/60 text-white shadow-lg shadow-pink-500/25';
+          } else {
+            btn.className =
+              'player-btn py-3 rounded-2xl font-black text-base border transition-all active:scale-95 bg-white/5 border-white/10 text-purple-200 hover:bg-white/10';
+          }
+        });
+      }
+
+      function showFoodError(msg) {
+        if (!msg) {
+          foodErrorMsg.classList.add('hidden');
+          foodErrorMsg.textContent = '';
+          return;
+        }
+        foodErrorMsg.textContent = msg;
+        foodErrorMsg.classList.remove('hidden');
+      }
+
+      function renderFoodList() {
+        foodListContainer.innerHTML = '';
+        const canDelete = state.foods.length > 2;
+
+        state.foods.forEach((food, index) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2 bg-white/5 border border-white/10 rounded-2xl px-3 py-2';
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = food;
+          input.maxLength = 32;
+          input.className =
+            'flex-1 bg-transparent text-sm font-bold text-white focus:outline-none focus:bg-white/10 rounded-xl px-2 py-1';
+          input.addEventListener('change', () => {
+            const val = input.value.trim();
+            if (!val) {
+              input.value = state.foods[index];
+              return;
+            }
+            state.foods[index] = val;
+            saveSettings();
+            updateFoodPreviewUI();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = 'حذف';
+          delBtn.disabled = !canDelete;
+          delBtn.className = canDelete
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold text-pink-300 bg-pink-500/15 hover:bg-pink-500/25 active:scale-95 transition-all'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold text-purple-300/35 bg-white/5 cursor-not-allowed';
+
+          delBtn.addEventListener('click', () => {
+            if (state.foods.length <= 2) {
+              showFoodError('حداقل باید ۲ غذا در لیست باشد.');
+              return;
+            }
+            showFoodError('');
+            state.foods.splice(index, 1);
+            saveSettings();
+            renderFoodList();
+            updateFoodPreviewUI();
+          });
+
+          row.appendChild(input);
+          row.appendChild(delBtn);
+          foodListContainer.appendChild(row);
+        });
+      }
+
+      /* =========================================================
+         6. GAME LOGIC (COUNTDOWN, CANCEL, RESULT, PARTICLES)
+      ========================================================= */
+      function showEarlyLiftWarning() {
+        clearTimeout(state.warningTimeout);
+        idlePromptEl.classList.add('hidden');
+        warningToastEl.classList.remove('hidden', 'animate-shake');
+        // Trigger reflow for shake animation
+        void warningToastEl.offsetWidth;
+        warningToastEl.classList.add('animate-shake');
+
+        state.warningTimeout = setTimeout(() => {
+          warningToastEl.classList.add('hidden');
+          if (state.phase === 'idle') {
+            idlePromptEl.classList.remove('hidden');
+          }
+        }, 2200);
+      }
+
+      function startCountdown() {
+        state.phase = 'counting';
+        state.countdownStart = performance.now();
+        state.lastTickStep = -1;
+        state.lastShuffleTime = 0;
+
+        clearTimeout(state.warningTimeout);
+        warningToastEl.classList.add('hidden');
+        idlePromptEl.classList.add('hidden');
+        rouletteHudEl.classList.remove('hidden');
+        rouletteProgressEl.style.width = '0%';
+      }
+
+      function cancelCountdown() {
+        if (state.phase !== 'counting') return;
+        state.phase = 'idle';
+        rouletteHudEl.classList.add('hidden');
+        playCancelSound();
+        showEarlyLiftWarning();
+      }
+
+      function spawnCelebrationParticles() {
+        const origins = [];
+        state.touches.forEach((t) => origins.push({ x: t.x, y: t.y }));
+        origins.push({ x: viewW / 2, y: viewH / 2 });
+
+        origins.forEach((origin) => {
+          const count = 28;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 8 + 2.5;
+            const colorObj = FINGER_COLORS[Math.floor(Math.random() * FINGER_COLORS.length)];
+            state.particles.push({
+              x: origin.x,
+              y: origin.y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 2.5,
+              size: Math.random() * 6 + 3,
+              color: colorObj.hex,
+              alpha: 1,
+              decay: Math.random() * 0.014 + 0.008,
+              rotation: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.25,
+              shape: Math.random() > 0.4 ? 'rect' : 'circle'
+            });
+          }
+        });
+      }
+
+      function finishSelection() {
+        state.phase = 'result';
+        rouletteHudEl.classList.add('hidden');
+
+        // Pick a fair random food
+        const winnerIndex = Math.floor(Math.random() * state.foods.length);
+        const winner = state.foods[winnerIndex];
+
+        winnerNameEl.textContent = winner;
+        resultOverlayEl.classList.remove('hidden');
+        resultOverlayEl.classList.add('flex');
+
+        spawnCelebrationParticles();
+        playVictorySound();
+
+        // Haptic feedback if supported
+        if (navigator.vibrate) {
+          navigator.vibrate([40, 30, 80]);
+        }
+      }
+
+      function resetGame() {
+        state.phase = 'idle';
+        state.touches.clear();
+        resultOverlayEl.classList.add('hidden');
+        resultOverlayEl.classList.remove('flex');
+        rouletteHudEl.classList.add('hidden');
+        warningToastEl.classList.add('hidden');
+        idlePromptEl.classList.remove('hidden');
+        updateCounterUI();
+      }
+
+      function evaluateTouchState() {
+        updateCounterUI();
+        if (state.phase === 'result' || state.settingsOpen) return;
+
+        const count = state.touches.size;
+        if (state.phase === 'idle' && count >= state.playerCount) {
+          startCountdown();
+        } else if (state.phase === 'counting' && count < state.playerCount) {
+          cancelCountdown();
+        }
+      }
+
+      /* =========================================================
+         7. NATIVE MULTI-TOUCH EVENTS (iOS Safari Optimized)
+      ========================================================= */
+      function getAvailableColor() {
+        const used = new Set();
+        state.touches.forEach((t) => used.add(t.color.hex));
+        for (const c of FINGER_COLORS) {
+          if (!used.has(c.hex)) return c;
+        }
+        return FINGER_COLORS[state.touches.size % FINGER_COLORS.length];
+      }
+
+      canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          // Only prevent default on the canvas itself
+          e.preventDefault();
+          unlockAudio();
+          tryAutoStartMusic();
+
+          if (state.phase === 'result' || state.settingsOpen) return;
+
+          const now = performance.now();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+            if (!state.touches.has(touch.identifier)) {
+              state.touches.set(touch.identifier, {
+                x: touch.clientX,
+                y: touch.clientY,
+                color: getAvailableColor(),
+                createdAt: now,
+                ripples: [{ r: 18, alpha: 0.9 }]
+              });
+              playTouchSound(state.touches.size);
+            }
+          }
+          evaluateTouchState();
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'touchmove',
+        (e) => {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+            const existing = state.touches.get(touch.identifier);
+            if (existing) {
+              existing.x = touch.clientX;
+              existing.y = touch.clientY;
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      function handleTouchEndOrCancel(e) {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const touch = e.changedTouches[i];
+          state.touches.delete(touch.identifier);
+        }
+        evaluateTouchState();
+      }
+
+      canvas.addEventListener('touchend', handleTouchEndOrCancel, { passive: false });
+      canvas.addEventListener('touchcancel', handleTouchEndOrCancel, { passive: false });
+
+      /* =========================================================
+         8. DESKTOP TEST MODE (Simulated Multi-Touch via Click)
+      ========================================================= */
+      canvas.addEventListener('mousedown', (e) => {
+        if (!state.desktopMode) return;
+        if (state.phase === 'result' || state.settingsOpen) return;
+
+        unlockAudio();
+        tryAutoStartMusic();
+        const x = e.clientX;
+        const y = e.clientY;
+
+        // If clicking near an existing simulated finger, remove it
+        let removedId = null;
+        state.touches.forEach((t, id) => {
+          const dist = Math.hypot(t.x - x, t.y - y);
+          if (dist < 48) {
+            removedId = id;
+          }
+        });
+
+        if (removedId !== null) {
+          state.touches.delete(removedId);
+        } else {
+          const simId = 'sim_' + ++state.simCounter;
+          state.touches.set(simId, {
+            x,
+            y,
+            color: getAvailableColor(),
+            createdAt: performance.now(),
+            ripples: [{ r: 18, alpha: 0.9 }],
+            isSim: true
+          });
+          playTouchSound(state.touches.size);
+        }
+
+        evaluateTouchState();
+      });
+
+      /* =========================================================
+         9. SETTINGS DRAWER & CONTROLS EVENTS
+      ========================================================= */
+      function openSettings() {
+        state.settingsOpen = true;
+        if (state.phase === 'counting') {
+          state.phase = 'idle';
+          rouletteHudEl.classList.add('hidden');
+          idlePromptEl.classList.remove('hidden');
+        }
+        settingsBackdrop.classList.remove('hidden');
+        settingsDrawer.classList.add('open');
+      }
+
+      function closeSettings() {
+        state.settingsOpen = false;
+        settingsBackdrop.classList.add('hidden');
+        settingsDrawer.classList.remove('open');
+        showFoodError('');
+      }
+
+      btnOpenSettings.addEventListener('click', () => {
+        unlockAudio();
+        openSettings();
+      });
+      btnCloseSettings.addEventListener('click', closeSettings);
+      settingsBackdrop.addEventListener('click', closeSettings);
+
+      btnPlayAgain.addEventListener('click', () => {
+        unlockAudio();
+        resetGame();
+      });
+
+      btnSoundQuick.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) unlockAudio();
+        saveSettings();
+        updateSoundUI();
+      });
+
+      btnMusicToggle.addEventListener('click', () => {
+        unlockAudio();
+        if (!bgAudio.paused && bgAudio.src) {
+          musicManuallyPaused = true;
+          bgAudio.pause();
+          updateMusicToggleUI();
+          return;
+        }
+
+        if (hasSavedMusic && bgAudio.src) {
+          musicManuallyPaused = false;
+          bgAudio.volume = state.musicVolume;
+          bgAudio.play().then(updateMusicToggleUI).catch(() => {});
+          return;
+        }
+
+        // Try fallback ./music.mp3 first; if unavailable, open settings so user can pick an audio file
+        bgAudio.src = './music.mp3';
+        bgAudio.volume = state.musicVolume;
+        musicManuallyPaused = false;
+        bgAudio.play().then(() => {
+          hasSavedMusic = true;
+          musicFilenameEl.textContent = 'music.mp3';
+          updateMusicToggleUI();
+        }).catch(() => {
+          bgAudio.removeAttribute('src');
+          bgAudio.load();
+          openSettings();
+        });
+      });
+
+      musicFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        setMusicTrackFromBlob(file, file.name);
+        musicManuallyPaused = false;
+        await saveMusicToDB(file, file.name);
+        bgAudio.play().then(updateMusicToggleUI).catch(() => {});
+        musicFileInput.value = '';
+      });
+
+      btnDeleteMusic.addEventListener('click', async () => {
+        bgAudio.pause();
+        bgAudio.removeAttribute('src');
+        bgAudio.load();
+        if (currentMusicUrl) {
+          URL.revokeObjectURL(currentMusicUrl);
+          currentMusicUrl = null;
+        }
+        hasSavedMusic = false;
+        musicManuallyPaused = false;
+        musicFilenameEl.textContent = 'موزیکی انتخاب نشده';
+        await deleteMusicFromDB();
+        updateMusicToggleUI();
+      });
+
+      musicVolumeInput.addEventListener('input', () => {
+        state.musicVolume = Number(musicVolumeInput.value);
+        saveSettings();
+        updateMusicVolumeUI();
+      });
+
+      bgAudio.addEventListener('play', updateMusicToggleUI);
+      bgAudio.addEventListener('pause', updateMusicToggleUI);
+
+      toggleSoundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) unlockAudio();
+        saveSettings();
+        updateSoundUI();
+      });
+
+      toggleDesktopBtn.addEventListener('click', () => {
+        state.desktopMode = !state.desktopMode;
+        if (!state.desktopMode) {
+          state.touches.clear();
+          evaluateTouchState();
+        }
+        saveSettings();
+        updateDesktopUI();
+      });
+
+      btnClearSim.addEventListener('click', () => {
+        state.touches.clear();
+        evaluateTouchState();
+      });
+
+      playerBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.playerCount = Number(btn.dataset.count);
+          saveSettings();
+          updatePlayerButtonsUI();
+          updateCounterUI();
+        });
+      });
+
+      addFoodForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = newFoodInput.value.trim();
+        if (!val) return;
+        if (state.foods.includes(val)) {
+          showFoodError('این غذا قبلاً در لیست هست!');
+          return;
+        }
+        showFoodError('');
+        state.foods.push(val);
+        newFoodInput.value = '';
+        saveSettings();
+        renderFoodList();
+        updateFoodPreviewUI();
+      });
+
+      btnResetFoods.addEventListener('click', () => {
+        state.foods = [...DEFAULT_FOODS];
+        showFoodError('');
+        saveSettings();
+        renderFoodList();
+        updateFoodPreviewUI();
+      });
+
+      /* =========================================================
+         10. 60FPS ANIMATION & RENDERING LOOP
+      ========================================================= */
+      function renderFrame(now) {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        // 1. Subtle Ambient Floating Stars
+        for (let i = 0; i < state.stars.length; i++) {
+          const s = state.stars[i];
+          s.y -= s.speed;
+          if (s.y < -4) {
+            s.y = viewH + 4;
+            s.x = Math.random() * viewW;
+          }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${s.color}, ${s.alpha})`;
+          ctx.fill();
+        }
+
+        // 2. Update Countdown Logic
+        let progress = 0;
+        if (state.phase === 'counting') {
+          const elapsed = now - state.countdownStart;
+          progress = Math.min(elapsed / COUNTDOWN_MS, 1);
+          rouletteProgressEl.style.width = (progress * 100).toFixed(1) + '%';
+
+          // Synthesized ticks (8 ticks across 2.5s)
+          const tickStep = Math.floor(progress * 8);
+          if (tickStep > state.lastTickStep && progress < 1) {
+            state.lastTickStep = tickStep;
+            playTickSound(progress);
+          }
+
+          // Rapid food name shuffle (slows slightly near the end for suspense)
+          const shuffleInterval = 65 + progress * 95;
+          if (now - state.lastShuffleTime > shuffleInterval) {
+            state.lastShuffleTime = now;
+            state.currentShuffleIndex = (state.currentShuffleIndex + 1) % state.foods.length;
+            rouletteFoodEl.textContent = state.foods[state.currentShuffleIndex];
+            rouletteFoodEl.style.transform = 'scale(1.08)';
+            setTimeout(() => {
+              rouletteFoodEl.style.transform = 'scale(1)';
+            }, 45);
+          }
+
+          if (progress >= 1) {
+            finishSelection();
+          }
+        }
+
+        // 3. Draw Glowing Energy Beams Between Active Fingers During Countdown
+        const activeList = Array.from(state.touches.values());
+        if (state.phase === 'counting' && activeList.length >= 2) {
+          ctx.save();
+          const pulse = 0.55 + Math.sin(now * 0.015) * 0.25;
+          for (let i = 0; i < activeList.length; i++) {
+            for (let j = i + 1; j < activeList.length; j++) {
+              const a = activeList[i];
+              const b = activeList[j];
+
+              const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+              grad.addColorStop(0, `rgba(${a.color.rgb}, ${pulse})`);
+              grad.addColorStop(0.5, `rgba(251, 191, 36, ${pulse + 0.15})`);
+              grad.addColorStop(1, `rgba(${b.color.rgb}, ${pulse})`);
+
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = 2.5 + progress * 2.5;
+              ctx.shadowColor = '#e879f9';
+              ctx.shadowBlur = 16;
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 4. Draw Glowing Neon Rings Under Each Finger
+        activeList.forEach((t, idx) => {
+          const age = (now - t.createdAt) * 0.001;
+          const baseRadius = 44 + Math.sin(now * 0.008 + idx) * 3;
+
+          // Spawn periodic ripple
+          if (t.ripples.length === 0 || t.ripples[t.ripples.length - 1].r > 66) {
+            t.ripples.push({ r: baseRadius, alpha: 0.75 });
+          }
+
+          // Render & update ripples
+          for (let rIdx = t.ripples.length - 1; rIdx >= 0; rIdx--) {
+            const rip = t.ripples[rIdx];
+            rip.r += 1.35;
+            rip.alpha -= 0.018;
+            if (rip.alpha <= 0) {
+              t.ripples.splice(rIdx, 1);
+              continue;
+            }
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, rip.r, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${t.color.rgb}, ${rip.alpha})`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          // Soft radial aura
+          const aura = ctx.createRadialGradient(t.x, t.y, 10, t.x, t.y, baseRadius * 1.75);
+          aura.addColorStop(0, `rgba(${t.color.rgb}, 0.42)`);
+          aura.addColorStop(0.6, `rgba(${t.color.rgb}, 0.12)`);
+          aura.addColorStop(1, `rgba(${t.color.rgb}, 0)`);
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, baseRadius * 1.75, 0, Math.PI * 2);
+          ctx.fillStyle = aura;
+          ctx.fill();
+
+          // Main glowing neon ring
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, baseRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = t.color.hex;
+          ctx.lineWidth = 4;
+          ctx.shadowColor = t.color.hex;
+          ctx.shadowBlur = 22;
+          ctx.stroke();
+
+          // Rotating dashed outer ring (spins faster during countdown)
+          const spinSpeed = state.phase === 'counting' ? 4.5 : 1.4;
+          ctx.translate(t.x, t.y);
+          ctx.rotate(age * spinSpeed);
+          ctx.beginPath();
+          ctx.arc(0, 0, baseRadius + 11, 0, Math.PI * 2);
+          ctx.setLineDash([12, 10]);
+          ctx.strokeStyle = `rgba(${t.color.rgb}, 0.85)`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+
+          // Inner core dot
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+        });
+
+        // 5. Render Celebratory Confetti / Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16; // gentle gravity
+          p.vx *= 0.99;
+          p.rotation += p.vRot;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'rect') {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      /* =========================================================
+         11. INITIALIZATION
+      ========================================================= */
+      window.onload = function () {
+        loadSettings();
+        resizeCanvas();
+        updatePlayerButtonsUI();
+        updateCounterUI();
+        updateFoodPreviewUI();
+        updateSoundUI();
+        updateDesktopUI();
+        updateMusicVolumeUI();
+        renderFoodList();
+
+        // Restore persisted custom background music from IndexedDB
+        loadMusicFromDB().then((record) => {
+          if (record && record.blob) {
+            setMusicTrackFromBlob(record.blob, record.name);
+          }
+        });
+
+        requestAnimationFrame(renderFrame);
+      };
+    })();
+  </script>
+</body>
+</html>
